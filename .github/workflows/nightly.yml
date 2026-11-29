@@ -280,3 +280,33 @@ jobs:
             skopeo copy --all --preserve-digests "docker://$IMAGE@$DIGEST" "docker://$IMAGE:$tag"
           done
           echo "$IMAGE@$DIGEST: $VERSION nightly" >>"$GITHUB_STEP_SUMMARY"
+
+  # Quay mirrors the published nightly, which pulls faster from there (Andaru's image/signing/andaru-mirror.conf).
+  # Boxes resolve nightly at Quay: until this job succeeds, they see the previous nightly there, so rerun it when it
+  # fails. The Quay robot's token is a secret of the signing environment.
+  mirror:
+    needs: [plan, sign, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: nightly-signing
+    permissions:
+      contents: read
+    steps:
+      - name: Check out Andaru at that commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: andaru-project/andaru
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+
+      - name: Copy to Quay
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          DIGEST: ${{ needs.sign.outputs.digest }}
+          QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
+          QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+        run: |
+          set -eu
+          printf '%s\n' "$QUAY_TOKEN" | skopeo login quay.io -u "$QUAY_USERNAME" --password-stdin
+          sh scripts/ci/mirror-image.sh "$IMAGE" quay.io/andaru-project/andaru-nightly "$DIGEST" nightly "$VERSION"
+          echo "quay.io/andaru-project/andaru-nightly@$DIGEST: $VERSION nightly" >>"$GITHUB_STEP_SUMMARY"
