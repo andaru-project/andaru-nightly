@@ -282,8 +282,8 @@ jobs:
           echo "$IMAGE@$DIGEST: $VERSION nightly" >>"$GITHUB_STEP_SUMMARY"
 
   # Quay mirrors the published nightly, which pulls faster from there (Andaru's image/signing/andaru-mirror.conf).
-  # Boxes fall back to ghcr by themselves, so a failure here leaves the nightly whole but slower to pull: rerun this
-  # job. The Quay robot's token is a secret of the signing environment.
+  # Boxes resolve nightly at Quay: until this job succeeds, they see the previous nightly there, so rerun it when it
+  # fails. The Quay robot's token is a secret of the signing environment.
   mirror:
     needs: [plan, sign, publish]
     runs-on: ubuntu-24.04
