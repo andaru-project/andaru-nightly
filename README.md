@@ -20,3 +20,7 @@ number, and the first 7 characters of Andaru's commit. `N` is one above the high
 **Signing.** The `nightly-signing` environment, which only `main` can use, holds the nightly cosign key. Andaru's
 image trusts that key only for `ghcr.io/andaru-project/andaru-nightly`, so it can never sign something a box would take
 as a release. To follow nightlies on a box: `bootc switch --enforce-container-sigpolicy ghcr.io/andaru-project/andaru-nightly:nightly`.
+
+## License
+
+[AGPL-3.0-or-later](LICENSE), the same as Andaru.
