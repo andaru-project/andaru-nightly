@@ -9,7 +9,8 @@ that commit, created just before the image is tagged and deleted again if that f
 record. If `main` moved, it builds the image
 from that commit for x86_64 and aarch64, signs it with the nightly key, and tags it with its version and `nightly`.
 Otherwise it builds nothing. `workflow_dispatch` runs the same check on demand; its `force` input builds anyway, for
-example to pick up a new Fedora CoreOS base. A `FCOS_BASE` variable pins the base digest, as for releases.
+example to pick up newer packages of Fedora. The image is built on the Fedora CoreOS that `image/Containerfile` names
+in that commit.
 
 It builds nothing until Andaru's `main` ships `image/cosign-nightly.pub`, the key the image trusts for nightlies.
 
