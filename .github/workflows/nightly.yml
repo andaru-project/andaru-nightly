@@ -190,7 +190,8 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: digest-*
-          merge-multiple: true
+          # Outside the checkout, in a folder per job: a build job's files must not replace what this job runs or signs.
+          path: ${{ runner.temp }}/digests
 
       - name: Install cosign
         run: |
@@ -214,7 +215,7 @@ jobs:
           printf '%s\n' "$TOKEN" | cosign login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           podman manifest create andaru:index
           for arch in amd64 arm64; do
-            podman manifest add andaru:index "docker://$IMAGE@$(cat "digest-$arch")"
+            podman manifest add andaru:index "docker://$IMAGE@$(cat "$RUNNER_TEMP/digests/digest-$arch/digest-$arch")"
           done
           # The index goes up under a staging tag nothing follows; its digest is what gets signed.
           podman manifest push --all --digestfile digest andaru:index "docker://$IMAGE:staging-$VERSION"
@@ -222,7 +223,7 @@ jobs:
           # Recursive: a box pulls its own architecture's manifest, which needs a signature of its own.
           cosign sign --yes --recursive --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "$IMAGE@$digest"
           # The nightly key the image itself trusts must verify what boxes will pull.
-          for ref in "$IMAGE@$digest" "$IMAGE@$(cat digest-amd64)" "$IMAGE@$(cat digest-arm64)"; do
+          for ref in "$IMAGE@$digest" "$IMAGE@$(cat "$RUNNER_TEMP/digests/digest-amd64/digest-amd64")" "$IMAGE@$(cat "$RUNNER_TEMP/digests/digest-arm64/digest-arm64")"; do
             cosign verify --new-bundle-format=false --key image/cosign-nightly.pub "$ref" >/dev/null
           done
           echo "digest=$digest" >>"$GITHUB_OUTPUT"
