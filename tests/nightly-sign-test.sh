@@ -35,8 +35,11 @@ for digests in "sha256:a " " sha256:b"; do
 	if grep -q 'cosign sign' "$dir/calls"; then fail "signed without a digest"; fi
 done
 
-# The jobs of both architectures share their outputs: each may set only its own.
+# The jobs of both architectures share their outputs: each may set only its own, and the step
+# takes each from its own: an index with one architecture twice would pass everything else.
 for arch in amd64 arm64; do
 	grep -qF "      $arch: \${{ matrix.arch == '$arch' && " "$workflow" || fail "the other architecture's job can set $arch"
+	name=$(echo "$arch" | tr '[:lower:]' '[:upper:]')
+	grep -qF "          $name: \${{ needs.image.outputs.$arch }}" "$workflow" || fail "$name is not the digest of $arch"
 done
 echo ok
