@@ -23,3 +23,4 @@ jobs:
           shellcheck scripts/*.sh tests/*.sh
           sh tests/nightly-version-test.sh
           sh tests/nightly-newest-test.sh
+          sh tests/nightly-sign-test.sh
